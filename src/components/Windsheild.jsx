@@ -6,6 +6,8 @@ import { uploadWindshieldImages, startWindshieldAssessment, uploadInspectionOcr 
 
 // ─── STEPS ────────────────────────────────────────────────────────────────────
 const STEPS = [
+  { id: "emirates_id", label: "Emirates ID", instruction: "Position the Emirates ID within the frame", aspect: "landscape" },
+  { id: "driving_license", label: "Driving License", instruction: "Position the Driving License within the frame", aspect: "landscape" },
   { id: "license_plate", label: "License Plate", instruction: "Position the plate clearly within the frame", aspect: "portrait" },
   { id: "chassis_no", label: "Chassis Number", instruction: "Position the chassis number within the frame", aspect: "portrait" },
   { id: "windshield_plate", label: "Windshield with Plate", instruction: "Hold landscape — capture full windshield with plate visible", aspect: "landscape" },
@@ -47,7 +49,7 @@ const KFHHeader = () => {
   const { i18n } = useTranslation();
   return (
     <div className="fade-up w-full flex items-center justify-between mb-8">
-      <img src="/KFH_logo.png" alt="KFH Takaful" className="h-10 object-contain" />
+      <img src="/ByteForce.jpg" alt="ByteForce" className="h-10 object-contain" />
       <button 
         onClick={() => i18n.changeLanguage(i18n.language === 'en' ? 'ar' : 'en')}
         className="px-3 py-1.5 bg-gray-100 text-[#1a8a3c] hover:bg-green-50 font-bold rounded-lg text-sm transition-colors"
@@ -521,7 +523,7 @@ function CameraCapture({ step, stepIndex, onCapture, onBack, hasAcknowledgedRota
 function ReviewSubmit({ photos, onSubmit, onRetakeSingle, onRetakeAll, isSubmitting }) {
   const { t, i18n } = useTranslation();
   // Separate windshield steps for visual grouping
-  const docPhotos = photos.filter(p => p.sideId === "license_plate" || p.sideId === "chassis_no");
+  const docPhotos = photos.filter(p => ["emirates_id", "driving_license", "license_plate", "chassis_no"].includes(p.sideId));
   const wsPhotos = photos.filter(p => p.sideId === "windshield_plate" || p.sideId === "windshield_damage");
 
   const PhotoCard = ({ photo, index }) => (
@@ -687,7 +689,7 @@ export default function WindshieldClaim() {
         const imageFile = new File([blob], `${photo.sideId}.jpg`, { type: "image/jpeg" });
         console.log(`[Windshield Submit] Processing ${photo.sideId}: blob size = ${blob.size}, file size = ${imageFile.size}`);
 
-        if (photo.sideId === "license_plate" || photo.sideId === "chassis_no") {
+        if (["emirates_id", "driving_license", "license_plate", "chassis_no"].includes(photo.sideId)) {
           const formData = new FormData();
           if (unique_id) formData.append("unique_id", unique_id);
           formData.append("type", photo.sideId);

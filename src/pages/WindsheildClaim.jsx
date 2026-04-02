@@ -42,10 +42,7 @@ function ImageEditorModal({ imageUrl, onClose, onSave }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-
-    // Proxy media URLs through Vite dev server to bypass CORS
-    const proxyUrl = imageUrl.replace('https://api.dezzex.ae/media/', '/media/');
+    let ctx = canvas.getContext("2d");
 
     // Set initial canvas size so it's visible
     canvas.width = 700;
@@ -58,14 +55,19 @@ function ImageEditorModal({ imageUrl, onClose, onSave }) {
     ctx.fillText('Loading image...', 350, 200);
 
     // Fetch image as blob to bypass CORS restrictions
-    fetch(proxyUrl)
-      .then(res => res.blob())
+    fetch(imageUrl, { mode: 'cors' })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.blob();
+      })
       .then(blob => {
         const objectUrl = URL.createObjectURL(blob);
         const img = new Image();
         img.onload = () => {
           canvas.width = img.naturalWidth || 700;
           canvas.height = img.naturalHeight || 400;
+          // Re-acquire context after canvas resize (resize resets the context)
+          ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           setHistory([canvas.toDataURL()]);
           setImageLoaded(true);
@@ -82,24 +84,41 @@ function ImageEditorModal({ imageUrl, onClose, onSave }) {
       });
 
     function loadFallback() {
+      // Try loading directly with crossOrigin
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.onload = () => {
         canvas.width = img.naturalWidth || 700;
         canvas.height = img.naturalHeight || 400;
+        // Re-acquire context after canvas resize
+        ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         setHistory([canvas.toDataURL()]);
         setImageLoaded(true);
       };
       img.onerror = () => {
-        ctx.fillStyle = '#333';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#f44';
-        ctx.font = '14px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Failed to load image', canvas.width / 2, canvas.height / 2);
+        // Last resort: try without crossOrigin (tainted canvas but at least visible)
+        const img2 = new Image();
+        img2.onload = () => {
+          canvas.width = img2.naturalWidth || 700;
+          canvas.height = img2.naturalHeight || 400;
+          ctx = canvas.getContext("2d");
+          ctx.drawImage(img2, 0, 0, canvas.width, canvas.height);
+          setImageLoaded(true);
+          // Note: canvas is tainted, toDataURL will fail, but at least image is visible
+        };
+        img2.onerror = () => {
+          ctx = canvas.getContext("2d");
+          ctx.fillStyle = '#333';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#f44';
+          ctx.font = '14px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Failed to load image', canvas.width / 2, canvas.height / 2);
+        };
+        img2.src = imageUrl;
       };
-      img.src = proxyUrl;
+      img.src = imageUrl;
     }
   }, [imageUrl]);
 
@@ -499,6 +518,8 @@ export default function WindShieldAssessmentResult({ inspectionRow, ocrData, win
 
   const licensePlateEntry = findEntry("license_plate");
   const chassisEntry = findEntry("chassis_no");
+  const emiratesIdEntry = findEntry("emirates_id");
+  const drivingLicenseEntry = findEntry("driving_license");
   const windshieldPlateEntry = findEntry("windshield_plate");
   const windshieldDamageEntry = findEntry("windshield_damage");
 
@@ -518,8 +539,12 @@ export default function WindShieldAssessmentResult({ inspectionRow, ocrData, win
 
   const licensePlateText = licensePlateEntry?.detected_text || "—";
   const chassisNumberText = chassisEntry?.detected_text || "—";
+  const emiratesIdText = emiratesIdEntry?.detected_text || "—";
+  const drivingLicenseText = drivingLicenseEntry?.detected_text || "—";
   const licensePlateImage = buildImageUrl(licensePlateEntry);
   const chassisImage = buildImageUrl(chassisEntry);
+  const emiratesIdImage = buildImageUrl(emiratesIdEntry);
+  const drivingLicenseImage = buildImageUrl(drivingLicenseEntry);
   const windshieldOriginal = buildImageUrl(windshieldPlateEntry);
   const windshieldAi = buildImageUrl(windshieldDamageEntry);
   const windshieldDamageText = windshieldDamageEntry?.detected_text || null;
@@ -589,6 +614,70 @@ export default function WindShieldAssessmentResult({ inspectionRow, ocrData, win
               <FieldRow label="Email Address" value={customerEmail} />
               <FieldRow label="Policy No." value={policyNumber} />
               <FieldRow label="Status" value={inspectionRow?.status || "—"} />
+            </div>
+          )}
+        </SectionCard>
+
+        {/* Emirates ID & License */}
+        <SectionCard>
+          {ocrLoading ? (
+            <div className="grid grid-cols-2 gap-10">
+              <div>
+                <div className="h-5 w-32 bg-gray-200 rounded mb-3 animate-pulse" />
+                <ImageSkeleton />
+                <FieldSkeleton />
+              </div>
+              <div>
+                <div className="h-5 w-32 bg-gray-200 rounded mb-3 animate-pulse" />
+                <ImageSkeleton />
+                <FieldSkeleton />
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-10">
+              {/* Emirates ID */}
+              <div>
+                <h3 className="text-sm font-bold text-gray-900 mb-3">Emirates ID</h3>
+                <div className="rounded-xl overflow-hidden bg-gray-100 mb-4 aspect-video cursor-pointer hover:ring-2 hover:ring-green-400 transition-all"
+                  onClick={() => emiratesIdImage && setFullscreenImage({ url: emiratesIdImage, label: 'Emirates ID' })}>
+                  {emiratesIdImage ? (
+                    <img src={emiratesIdImage} alt="Emirates ID" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-gray-400">
+                      <svg className="w-12 h-12" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.41a2.25 2.25 0 013.182 0l2.909 2.91M3.75 21h16.5a2.25 2.25 0 002.25-2.25V5.25a2.25 2.25 0 00-2.25-2.25H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" />
+                      </svg>
+                    </div>
+                  )}
+                </div>
+                <EditableFieldRow
+                  label="Emirates ID"
+                  value={emiratesIdText}
+                  mediaId={emiratesIdEntry?.id}
+                />
+              </div>
+
+              {/* Driving License */}
+              <div>
+                <h3 className="text-sm font-bold text-gray-900 mb-3">Driving License</h3>
+                <div className="rounded-xl overflow-hidden bg-gray-100 mb-4 aspect-video cursor-pointer hover:ring-2 hover:ring-green-400 transition-all"
+                  onClick={() => drivingLicenseImage && setFullscreenImage({ url: drivingLicenseImage, label: 'Driving License' })}>
+                  {drivingLicenseImage ? (
+                    <img src={drivingLicenseImage} alt="Driving License" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-gray-400">
+                      <svg className="w-12 h-12" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.41a2.25 2.25 0 013.182 0l2.909 2.91M3.75 21h16.5a2.25 2.25 0 002.25-2.25V5.25a2.25 2.25 0 00-2.25-2.25H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" />
+                      </svg>
+                    </div>
+                  )}
+                </div>
+                <EditableFieldRow
+                  label="Driving License"
+                  value={drivingLicenseText}
+                  mediaId={drivingLicenseEntry?.id}
+                />
+              </div>
             </div>
           )}
         </SectionCard>

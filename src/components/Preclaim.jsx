@@ -8,6 +8,8 @@ import VehicleSideCapture from "./VehicleSideCapture";
 // ─── STEPS ───────────────────────────────────────────────────────────────────
 // Manual steps captured with the traditional camera UI
 const MANUAL_STEPS = [
+  { id: "emirates_id", label: "Emirates ID", instruction: "Position the Emirates ID within the frame", aspect: "landscape" },
+  { id: "driving_license", label: "Driving License", instruction: "Position the Driving License within the frame", aspect: "landscape" },
   { id: "license_plate", label: "License Plate", instruction: "Position the plate within the frame", aspect: "portrait" },
   { id: "chassis_no", label: "Chassis Number", instruction: "Position the chassis number within the frame", aspect: "portrait" },
 ];
@@ -56,7 +58,7 @@ const KFHHeader = () => {
   const { i18n } = useTranslation();
   return (
     <div className="fade-up w-full flex items-center justify-between mb-8">
-      <img src="/KFH_logo.png" alt="KFH Takaful" className="h-10 object-contain" />
+      <img src="/ByteForce.jpg" alt="ByteForce" className="h-10 object-contain" />
       <button 
         onClick={() => i18n.changeLanguage(i18n.language === 'en' ? 'ar' : 'en')}
         className="px-3 py-1.5 bg-gray-100 text-[#1a8a3c] hover:bg-green-50 font-bold rounded-lg text-sm transition-colors"
@@ -559,8 +561,10 @@ export default function App() {
     updated[captureIndex] = { sideId: step.id, label: step.label, dataUrl: finalDataUrl };
     setPhotos(updated);
 
+    const needsOcr = ["emirates_id", "driving_license", "license_plate", "chassis_no"].includes(step.id);
+
     // OCR upload for license plate & chassis number
-    if (needsRotation && unique_id) {
+    if (needsOcr && unique_id) {
       const blob = dataUrlToBlob(finalDataUrl);
       const imageFile = new File([blob], "image.jpg", { type: "image/jpeg" });
 

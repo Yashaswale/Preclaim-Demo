@@ -9,7 +9,7 @@ import { clearAuthData } from "../utils/auth";
 
 // ---- Icons ----
 const KFHLogo = () => (
-  <img src="/KFH_logo.png" alt="KFH Logo" className="h-[36px] object-contain" />
+  <img src="/ByteForce.jpg" alt="ByteForce" className="h-[36px] object-contain" />
 );
 
 const SearchIcon = () => (

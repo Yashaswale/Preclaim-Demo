@@ -4,7 +4,7 @@ import { loginUser } from "../api";
 import { setAuthData } from "../utils/auth";
 
 const KFHLogo = () => (
-  <img src="/KFH_logo.png" alt="KFH Logo" className="h-10 object-contain" />
+  <img src="/ByteForce.jpg" alt="ByteForce" className="h-10 object-contain" />
 );
 
 export default function LoginPage() {

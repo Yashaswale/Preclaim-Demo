@@ -5,6 +5,7 @@ import Preclaim from './components/Preclaim'
 import Windsheild from './components/Windsheild'
 import MotorClaim from './components/MotorClaim'
 import ProtectedRoute from './components/ProtectedRoute'
+import ClaimPortal from './pages/ClaimPortal'
 import './App.css'
 
 function App() {
@@ -13,6 +14,7 @@ function App() {
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<LoginPage />} />
+        <Route path="/claim-portal" element={<ClaimPortal />} />
         <Route path="/preclaim/:user_id/:unique_id" element={<Preclaim />} />
         <Route path="/windsheild/:user_id/:unique_id" element={<Windsheild />} />
         <Route path="/motorclaim/:user_id/:unique_id" element={<MotorClaim />} />

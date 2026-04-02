@@ -7,6 +7,8 @@ import VehicleSideCapture from "./VehicleSideCapture";
 
 // ─── REQUIRED STEPS (license + chassis) ───────────────────────────────────────────
 const REQUIRED_STEPS = [
+  { id: "emirates_id",   label: "Emirates ID",   instruction: "Position the Emirates ID within the frame", aspect: "landscape" },
+  { id: "driving_license", label: "Driving License", instruction: "Position the Driving License within the frame", aspect: "landscape" },
   { id: "license_plate", label: "License Plate",  instruction: "Position the plate within the frame",  aspect: "portrait" },
   { id: "chassis_no",    label: "Chassis Number", instruction: "Position the chassis number within the frame", aspect: "portrait" },
 ];
@@ -71,7 +73,7 @@ const KFHHeader = () => {
   const { i18n } = useTranslation();
   return (
     <div className="fade-up w-full flex items-center justify-between mb-8">
-      <img src="/KFH_logo.png" alt="KFH Takaful" className="h-10 object-contain" />
+      <img src="/ByteForce.jpg" alt="ByteForce" className="h-10 object-contain" />
       <button 
         onClick={() => i18n.changeLanguage(i18n.language === 'en' ? 'ar' : 'en')}
         className="px-3 py-1.5 bg-gray-100 text-[#1a8a3c] hover:bg-green-50 font-bold rounded-lg text-sm transition-colors"

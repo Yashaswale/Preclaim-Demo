@@ -9,6 +9,7 @@ const SendLinkModal = ({ onClose }) => {
     phone: "",
     policy: "",
     claim: "",
+    quotation: "",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -32,8 +33,13 @@ const SendLinkModal = ({ onClose }) => {
       phone_number: form.phone,
       email: form.email,
       policy_number: form.policy,
-      claim_number: form.claim,
     };
+
+    if (type === "vehicle") {
+      payload.quotation_number = form.quotation;
+    } else {
+      payload.claim_number = form.claim;
+    }
 
     setLoading(true);
     try {
@@ -176,7 +182,13 @@ const SendLinkModal = ({ onClose }) => {
               type: "text",
               required: false,
             },
-            {
+            type === "vehicle" ? {
+              id: "quotation",
+              label: "Quotation Number",
+              placeholder: "Enter quotation number",
+              type: "text",
+              required: false,
+            } : {
               id: "claim",
               label: "Claim Number",
               placeholder: "Enter claim number",
