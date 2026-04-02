@@ -37,6 +37,7 @@ export default function ClaimPortal() {
         phone_number: form.phone,
         email: form.email,
         policy_number: form.policy,
+        isDemoTemplate: true,
      };
 
      if (type === "vehicle") payload.quotation_number = form.quotation;

@@ -49,7 +49,7 @@ const KFHHeader = () => {
   const { i18n } = useTranslation();
   return (
     <div className="fade-up w-full flex items-center justify-between mb-8">
-      <img src="/ByteForce.jpg" alt="ByteForce" className="h-10 object-contain" />
+      <img src="/ByteForce.jpg" alt="ByteForce" className="h-6 object-contain" />
       <button 
         onClick={() => i18n.changeLanguage(i18n.language === 'en' ? 'ar' : 'en')}
         className="px-3 py-1.5 bg-gray-100 text-[#1a8a3c] hover:bg-green-50 font-bold rounded-lg text-sm transition-colors"
@@ -325,15 +325,14 @@ function PermissionsScreen({ onGranted }) {
 }
 
 // ─── SCREEN 5: CAMERA CAPTURE ────────────────────────────────────────────────
-function CameraCapture({ step, stepIndex, onCapture, onBack, hasAcknowledgedRotation, setHasAcknowledgedRotation }) {
+function CameraCapture({ step, stepIndex, onCapture, onBack }) {
   const { t, i18n } = useTranslation();
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const [isLandscape, setIsLandscape] = useState(window.innerWidth > window.innerHeight);
   const [streamReady, setStreamReady] = useState(false);
-  const [streamObj, setStreamObj] = useState(null);
 
-  const needsLandscape = true; // All photos require landscape mode
+  const needsLandscape = true; 
   const isCloseup = step.id === "windshield_damage";
 
   useEffect(() => {
@@ -349,43 +348,31 @@ function CameraCapture({ step, stepIndex, onCapture, onBack, hasAcknowledgedRota
       if (!active) { stream.getTracks().forEach(t => t.stop()); return; }
       currentStream = stream;
       if (videoRef.current) videoRef.current.srcObject = stream;
-      setStreamObj(stream);
       setStreamReady(true);
     });
     return () => {
       active = false;
       currentStream?.getTracks().forEach(t => t.stop());
     };
-  }, []);
+  }, [stepIndex]);
 
   const capture = () => {
     if (!videoRef.current || !canvasRef.current) return;
     const v = videoRef.current;
     const c = canvasRef.current;
     const ctx = c.getContext("2d");
-
-    // Rotate 90 degrees anticlockwise: swap width/height and rotate
     c.width = v.videoHeight;
     c.height = v.videoWidth;
-
-    // Save context state
     ctx.save();
-
-    // Translate and rotate for 90 degrees anticlockwise
     ctx.translate(0, c.height);
     ctx.rotate(-Math.PI / 2);
-
-    // Draw the rotated image
     ctx.drawImage(v, 0, 0, v.videoWidth, v.videoHeight);
-
-    // Restore context state
     ctx.restore();
-
     const dataUrl = c.toDataURL("image/jpeg", 0.9);
     onCapture(dataUrl);
   };
 
-  const orientationOk = isLandscape || hasAcknowledgedRotation;
+  const orientationOk = isLandscape;
 
   return (
     <div className="h-screen bg-black flex flex-col relative overflow-hidden" dir={i18n.dir()}>
@@ -402,8 +389,6 @@ function CameraCapture({ step, stepIndex, onCapture, onBack, hasAcknowledgedRota
           <span className="text-white font-syne font-bold text-base flex-1" style={{ fontWeight: 700 }}>{t(step.label)}</span>
           <span className="text-white/50 text-xs">{stepIndex + 1}/{STEPS.length}</span>
         </div>
-
-        {/* Step pills */}
         <div className="flex items-start justify-between gap-1 px-1">
           {STEPS.map((s, i) => (
             <StepPill key={s.id} step={s} index={i} current={stepIndex} />
@@ -411,94 +396,77 @@ function CameraCapture({ step, stepIndex, onCapture, onBack, hasAcknowledgedRota
         </div>
       </div>
 
-      {/* Orientation warning */}
+      {/* Orientation notification pill */}
       {!orientationOk && (
-        <div className="absolute inset-0 z-20 bg-black/85 flex flex-col items-center justify-center px-8 text-center">
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-5"
-            style={{ background: 'rgba(30,111,168,0.2)' }}>
-            <RotateCcw className="w-8 h-8" style={{ color: '#7ec8f0' }} />
-          </div>
-          <h3 className="font-syne text-white text-xl font-bold mb-2" style={{ fontWeight: 700 }}>{t("Rotate to Landscape")}</h3>
-          <p className="text-white/60 text-sm mb-6">{t("Hold your phone horizontally to capture the photo")}</p>
-          <button onClick={() => setHasAcknowledgedRotation(true)}
-            className="px-8 py-3 rounded-2xl text-white font-syne font-bold text-base active:scale-95 transition-transform"
-            style={{ fontWeight: 700, background: '#1e6fa8' }}>
-            {t("Got It")}
-          </button>
+        <div className="absolute top-24 left-1/2 -translate-x-1/2 z-20 px-4 py-2 bg-yellow-500/90 rounded-full flex items-center gap-2 shadow-lg animate-bounce">
+          <RotateCcw className="w-4 h-4 text-white" />
+          <span className="text-white text-xs font-bold whitespace-nowrap">{t("Capture in Landscape")}</span>
         </div>
       )}
 
-      {/* Frame guide — different shape for closeup vs wide */}
-      {orientationOk && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          {isCloseup ? (
-            /* Closeup: tight portrait frame with crosshair */
-            <div className="relative border-2 rounded-2xl flex items-center justify-center"
-              style={{ width: '70%', height: '55%', borderColor: 'rgba(30,111,168,0.6)' }}>
-              {/* Corner marks */}
-              {[0, 1, 2, 3].map(i => (
-                <div key={i} style={{
-                  position: 'absolute',
-                  width: 20, height: 20,
-                  top: i < 2 ? -1 : 'auto', bottom: i >= 2 ? -1 : 'auto',
-                  left: i % 2 === 0 ? -1 : 'auto', right: i % 2 === 1 ? -1 : 'auto',
-                  borderTop: i < 2 ? '2px solid #2d9be0' : 'none',
-                  borderBottom: i >= 2 ? '2px solid #2d9be0' : 'none',
-                  borderLeft: i % 2 === 0 ? '2px solid #2d9be0' : 'none',
-                  borderRight: i % 2 === 1 ? '2px solid #2d9be0' : 'none',
-                }} />
-              ))}
-              {/* Crosshair dot */}
-              <div className="w-4 h-4 rounded-full flex items-center justify-center"
-                style={{ background: 'rgba(45,155,224,0.3)', border: '2px solid #2d9be0' }}>
-                <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#2d9be0' }} />
-              </div>
+      {/* Frame guide */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        {isCloseup ? (
+          <div className="relative border-2 rounded-2xl flex items-center justify-center"
+            style={{ width: '70%', height: '55%', borderColor: 'rgba(30,111,168,0.6)' }}>
+            {[0, 1, 2, 3].map(i => (
+              <div key={i} style={{
+                position: 'absolute',
+                width: 20, height: 20,
+                top: i < 2 ? -1 : 'auto', bottom: i >= 2 ? -1 : 'auto',
+                left: i % 2 === 0 ? -1 : 'auto', right: i % 2 === 1 ? -1 : 'auto',
+                borderTop: i < 2 ? '2px solid #2d9be0' : 'none',
+                borderBottom: i >= 2 ? '2px solid #2d9be0' : 'none',
+                borderLeft: i % 2 === 0 ? '2px solid #2d9be0' : 'none',
+                borderRight: i % 2 === 1 ? '2px solid #2d9be0' : 'none',
+              }} />
+            ))}
+            <div className="w-4 h-4 rounded-full flex items-center justify-center"
+              style={{ background: 'rgba(45,155,224,0.3)', border: '2px solid #2d9be0' }}>
+              <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#2d9be0' }} />
             </div>
-          ) : needsLandscape ? (
-            /* Wide windshield frame — trapezoidal hint */
-            <div className="relative border-2 rounded-2xl"
-              style={{ width: '88%', height: '52%', borderColor: 'rgba(30,111,168,0.6)' }}>
-              {[0, 1, 2, 3].map(i => (
-                <div key={i} style={{
-                  position: 'absolute',
-                  width: 20, height: 20,
-                  top: i < 2 ? -1 : 'auto', bottom: i >= 2 ? -1 : 'auto',
-                  left: i % 2 === 0 ? -1 : 'auto', right: i % 2 === 1 ? -1 : 'auto',
-                  borderTop: i < 2 ? '2px solid #2d9be0' : 'none',
-                  borderBottom: i >= 2 ? '2px solid #2d9be0' : 'none',
-                  borderLeft: i % 2 === 0 ? '2px solid #2d9be0' : 'none',
-                  borderRight: i % 2 === 1 ? '2px solid #2d9be0' : 'none',
-                }} />
-              ))}
-              {/* Plate tag reminder */}
-              <div className="absolute bottom-3 left-3 flex items-center gap-1.5 bg-white/10 rounded-lg px-2 py-1 backdrop-blur-sm">
-                <div className="w-2 h-2 rounded-full bg-yellow-400" />
-                <span className="text-white text-xs">{t("Plate must be visible")}</span>
-              </div>
+          </div>
+        ) : needsLandscape ? (
+          <div className="relative border-2 rounded-2xl"
+            style={{ width: '88%', height: '52%', borderColor: 'rgba(30,111,168,0.6)' }}>
+            {[0, 1, 2, 3].map(i => (
+              <div key={i} style={{
+                position: 'absolute',
+                width: 20, height: 20,
+                top: i < 2 ? -1 : 'auto', bottom: i >= 2 ? -1 : 'auto',
+                left: i % 2 === 0 ? -1 : 'auto', right: i % 2 === 1 ? 0 : 'auto',
+                borderTop: i < 2 ? '2px solid #2d9be0' : 'none',
+                borderBottom: i >= 2 ? '2px solid #2d9be0' : 'none',
+                borderLeft: i % 2 === 0 ? '2px solid #2d9be0' : 'none',
+                borderRight: i % 2 === 1 ? '2px solid #2d9be0' : 'none',
+              }} />
+            ))}
+            <div className="absolute bottom-3 left-3 flex items-center gap-1.5 bg-white/10 rounded-lg px-2 py-1 backdrop-blur-sm">
+              <div className="w-2 h-2 rounded-full bg-yellow-400" />
+              <span className="text-white text-xs">{t("Plate must be visible")}</span>
             </div>
-          ) : (
-            /* Standard portrait frame */
-            <div className="relative border-2 rounded-2xl"
-              style={{ width: '65%', height: '65%', borderColor: 'rgba(30,111,168,0.6)' }}>
-              {[0, 1, 2, 3].map(i => (
-                <div key={i} style={{
-                  position: 'absolute',
-                  width: 20, height: 20,
-                  top: i < 2 ? -1 : 'auto', bottom: i >= 2 ? -1 : 'auto',
-                  left: i % 2 === 0 ? -1 : 'auto', right: i % 2 === 1 ? -1 : 'auto',
-                  borderTop: i < 2 ? '2px solid #2d9be0' : 'none',
-                  borderBottom: i >= 2 ? '2px solid #2d9be0' : 'none',
-                  borderLeft: i % 2 === 0 ? '2px solid #2d9be0' : 'none',
-                  borderRight: i % 2 === 1 ? '2px solid #2d9be0' : 'none',
-                }} />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+          </div>
+        ) : (
+          <div className="relative border-2 rounded-2xl"
+            style={{ width: '65%', height: '65%', borderColor: 'rgba(30,111,168,0.6)' }}>
+            {[0, 1, 2, 3].map(i => (
+              <div key={i} style={{
+                position: 'absolute',
+                width: 20, height: 20,
+                top: i < 2 ? -1 : 'auto', bottom: i >= 2 ? -1 : 'auto',
+                left: i % 2 === 0 ? -1 : 'auto', right: i % 2 === 1 ? -1 : 'auto',
+                borderTop: i < 2 ? '2px solid #2d9be0' : 'none',
+                borderBottom: i >= 2 ? '2px solid #2d9be0' : 'none',
+                borderLeft: i % 2 === 0 ? '2px solid #2d9be0' : 'none',
+                borderRight: i % 2 === 1 ? '2px solid #2d9be0' : 'none',
+              }} />
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Closeup tip banner */}
-      {isCloseup && orientationOk && (
+      {isCloseup && (
         <div className="absolute top-1/4 left-4 right-4 z-10 flex items-center gap-2 bg-blue-900/60 backdrop-blur-sm rounded-xl px-3 py-2">
           <WindshieldIcon size={18} color="#7ec8f0" crack={true} />
           <span className="text-blue-100 text-xs">{t("Move in close — fill frame with the crack or chip")}</span>
@@ -508,7 +476,7 @@ function CameraCapture({ step, stepIndex, onCapture, onBack, hasAcknowledgedRota
       {/* Bottom */}
       <div className="absolute bottom-0 left-0 right-0 z-10 bg-gradient-to-t from-black/80 to-transparent px-5 pt-8 pb-8">
         <p className="text-white/70 text-xs text-center mb-4">{t(step.instruction)}</p>
-        <button onClick={capture} disabled={!streamReady || !orientationOk}
+        <button onClick={capture} disabled={!streamReady}
           className="w-full py-4 rounded-2xl text-white font-syne font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-40 active:scale-95 transition-transform ws-blue-bg"
           style={{ fontWeight: 700 }}>
           <Camera className="w-4 h-4" />
@@ -518,6 +486,7 @@ function CameraCapture({ step, stepIndex, onCapture, onBack, hasAcknowledgedRota
     </div>
   );
 }
+
 
 // ─── SCREEN 6: REVIEW & SUBMIT ────────────────────────────────────────────────
 function ReviewSubmit({ photos, onSubmit, onRetakeSingle, onRetakeAll, isSubmitting }) {
@@ -746,8 +715,7 @@ export default function WindshieldClaim() {
   };
 
   if (screen === "landing") return <Landing onStart={() => setScreen("tips")} />;
-  if (screen === "tips") return <TipsScreen onNext={() => setScreen("autorotation")} />;
-  if (screen === "autorotation") return <AutoRotationScreen onNext={() => setScreen("permissions")} />;
+  if (screen === "tips") return <TipsScreen onNext={() => setScreen("permissions")} />;
   if (screen === "permissions") return (
     <PermissionsScreen onGranted={() => { setCaptureIndex(0); setPhotos([]); setScreen("camera"); }} />
   );

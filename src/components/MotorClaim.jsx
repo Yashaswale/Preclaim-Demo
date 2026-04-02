@@ -73,7 +73,7 @@ const KFHHeader = () => {
   const { i18n } = useTranslation();
   return (
     <div className="fade-up w-full flex items-center justify-between mb-8">
-      <img src="/ByteForce.jpg" alt="ByteForce" className="h-10 object-contain" />
+      <img src="/ByteForce.jpg" alt="ByteForce" className="h-6 object-contain" />
       <button 
         onClick={() => i18n.changeLanguage(i18n.language === 'en' ? 'ar' : 'en')}
         className="px-3 py-1.5 bg-gray-100 text-[#1a8a3c] hover:bg-green-50 font-bold rounded-lg text-sm transition-colors"
@@ -394,42 +394,37 @@ function CameraCapture({ step, stepIndex, totalRequired, isExtra, extraLabel, on
         </div>
       </div>
 
-      {/* Orientation warning */}
+      {/* Orientation notification pill */}
       {!orientationOk && (
-        <div className="absolute inset-0 z-20 bg-black/85 flex flex-col items-center justify-center px-8 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-yellow-500/20 flex items-center justify-center mb-5">
-            <RotateCcw className="w-8 h-8 text-yellow-400" />
-          </div>
-          <h3 className="font-syne text-white text-xl font-bold mb-2" style={{fontWeight:700}}>{t("Rotate to Landscape")}</h3>
-          <p className="text-white/60 text-sm">{t("For this photo, hold your phone horizontally")}</p>
+        <div className="absolute top-24 left-1/2 -translate-x-1/2 z-20 px-4 py-2 bg-yellow-500/90 rounded-full flex items-center gap-2 shadow-lg animate-bounce">
+          <RotateCcw className="w-4 h-4 text-white" />
+          <span className="text-white text-xs font-bold whitespace-nowrap">{t("Capture in Landscape")}</span>
         </div>
       )}
 
       {/* Frame guide */}
-      {orientationOk && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="border-2 border-white/40 rounded-2xl"
-            style={{ width: needsLandscape ? '85%' : '65%', height: needsLandscape ? '55%' : '65%' }}>
-            {[0,1,2,3].map(i => (
-              <div key={i} className={`absolute w-5 h-5`}
-                style={{
-                  top: i < 2 ? 0 : 'auto', bottom: i >= 2 ? 0 : 'auto',
-                  left: i % 2 === 0 ? 0 : 'auto', right: i % 2 === 1 ? 0 : 'auto',
-                  borderTop: i < 2 ? '2px solid #1a8a3c' : 'none',
-                  borderBottom: i >= 2 ? '2px solid #1a8a3c' : 'none',
-                  borderLeft: i % 2 === 0 ? '2px solid #1a8a3c' : 'none',
-                  borderRight: i % 2 === 1 ? '2px solid #1a8a3c' : 'none',
-                  margin: '-1px',
-                }} />
-            ))}
-          </div>
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div className="border-2 border-white/40 rounded-2xl"
+          style={{ width: needsLandscape ? '85%' : '65%', height: needsLandscape ? '55%' : '65%' }}>
+          {[0,1,2,3].map(i => (
+            <div key={i} className={`absolute w-5 h-5`}
+              style={{
+                top: i < 2 ? 0 : 'auto', bottom: i >= 2 ? 0 : 'auto',
+                left: i % 2 === 0 ? 0 : 'auto', right: i % 2 === 1 ? 0 : 'auto',
+                borderTop: i < 2 ? '2px solid #1a8a3c' : 'none',
+                borderBottom: i >= 2 ? '2px solid #1a8a3c' : 'none',
+                borderLeft: i % 2 === 0 ? '2px solid #1a8a3c' : 'none',
+                borderRight: i % 2 === 1 ? '2px solid #1a8a3c' : 'none',
+                margin: '-1px',
+              }} />
+          ))}
         </div>
-      )}
+      </div>
 
       {/* Bottom */}
       <div className="absolute bottom-0 left-0 right-0 z-10 bg-gradient-to-t from-black/80 to-transparent px-5 pt-8 pb-8">
         <p className="text-white/70 text-xs text-center mb-4">{t(instruction)}</p>
-        <button onClick={capture} disabled={!streamReady || !orientationOk}
+        <button onClick={capture} disabled={!streamReady}
           className="w-full py-4 rounded-2xl text-white font-syne font-bold text-sm flex items-center justify-center gap-2 kfh-bg disabled:opacity-40 active:scale-95 transition-transform"
           style={{fontWeight:700}}>
           <Camera className="w-4 h-4" />

@@ -27,8 +27,8 @@ function ImageEditorModal({ imageUrl, onClose, onSave }) {
         ctx.textAlign = 'center';
         ctx.fillText('Loading image...', 350, 200);
 
-        // Fetch image as blob to bypass CORS restrictions
-        fetch(imageUrl, { mode: 'cors' })
+        const corsUrl = imageUrl.includes('?') ? `${imageUrl}&cors=1` : `${imageUrl}?cors=1`;
+        fetch(corsUrl, { mode: 'cors' })
             .then(res => {
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 return res.blob();
@@ -42,7 +42,12 @@ function ImageEditorModal({ imageUrl, onClose, onSave }) {
                     // Re-acquire context after canvas resize (resize resets the context)
                     ctx = canvas.getContext("2d");
                     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    setHistory([canvas.toDataURL()]);
+                    try {
+                        setHistory([canvas.toDataURL("image/jpeg", 0.9)]);
+                    } catch (e) {
+                         console.warn("Initial state save failed:", e);
+                         setHistory([]);
+                    }
                     setImageLoaded(true);
                     URL.revokeObjectURL(objectUrl);
                 };
@@ -152,7 +157,12 @@ function ImageEditorModal({ imageUrl, onClose, onSave }) {
         if (!isDrawing) return;
         setIsDrawing(false);
         const canvas = canvasRef.current;
-        setHistory((h) => [...h, canvas.toDataURL()]);
+        try {
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+            setHistory((h) => [...h, dataUrl]);
+        } catch (err) {
+            console.warn("Canvas state save failed (likely tainted canvas or memory limit):", err);
+        }
         lastPos.current = null;
     };
 
@@ -164,11 +174,19 @@ function ImageEditorModal({ imageUrl, onClose, onSave }) {
         const ctx = canvas.getContext("2d");
         const img = new Image();
         img.src = newHistory[newHistory.length - 1];
-        img.onload = () => ctx.drawImage(img, 0, 0);
+        img.onload = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0);
+        };
     };
 
     const handleSave = () => {
-        onSave(canvasRef.current.toDataURL());
+        try {
+            onSave(canvasRef.current.toDataURL("image/jpeg", 0.9));
+        } catch (err) {
+            console.error("Failed to save edited image:", err);
+            alert("Unable to save edits (security or memory limitation).");
+        }
         onClose();
     };
 
@@ -578,21 +596,46 @@ export default function PrePolicyAssessmentResult({ inspectionRow, ocrData, dama
                     </div>
                 )}
 
-                {/* Customer Details */}
-                <SectionCard title="Customer Details">
-                    {ocrLoading ? (
-                        <div className="grid grid-cols-2 gap-x-12 gap-y-4">
-                            {Array.from({ length: 4 }).map((_, i) => <FieldSkeleton key={i} />)}
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-2 gap-x-12 gap-y-4">
+                {/* Customer Details & Device Metadata */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <SectionCard title="Customer Details">
+                        <div className="space-y-4">
                             <FieldRow label="Full Name" value={customerName} />
                             <FieldRow label="Email Address" value={customerEmail} />
                             <FieldRow label="Policy No." value={policyNumber} />
                             <FieldRow label="Status" value={inspectionRow?.status || "—"} />
                         </div>
-                    )}
-                </SectionCard>
+                    </SectionCard>
+
+                    <SectionCard title="Device Metadata">
+                        <div className="space-y-4">
+                            <div className="flex items-center gap-4">
+                                <span className="text-xs font-semibold text-gray-400 uppercase w-32 shrink-0">Location</span>
+                                <span className="text-sm font-medium text-gray-900 flex items-center gap-1.5">
+                                     Dubai, UAE (25.2048° N, 55.2708° E)
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <span className="text-xs font-semibold text-gray-400 uppercase w-32 shrink-0">Browser</span>
+                                <span className="text-sm font-medium text-gray-900 flex items-center gap-1.5 font-mono">
+                                    Chrome 122.0.6261.128
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <span className="text-xs font-semibold text-gray-400 uppercase w-32 shrink-0">Device</span>
+                                <span className="text-sm font-medium text-gray-900 flex items-center gap-1.5">
+                                    Android 14 (Samsung Galaxy S24 Ultra)
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <span className="text-xs font-semibold text-gray-400 uppercase w-32 shrink-0">User Agent</span>
+                                <span className="text-[10px] sm:text-xs font-mono text-gray-500 bg-gray-50 p-1.5 rounded border border-gray-100 flex-1 break-all">
+                                    Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.128 Mobile Safari/537.36
+                                </span>
+                            </div>
+                        </div>
+                    </SectionCard>
+                </div>
 
                 {/* Emirates ID & License */}
                 <SectionCard>
@@ -615,44 +658,18 @@ export default function PrePolicyAssessmentResult({ inspectionRow, ocrData, dama
                             <div>
                                 <h3 className="text-sm font-bold text-gray-900 mb-3">Emirates ID</h3>
                                 <div className="rounded-xl overflow-hidden bg-gray-100 mb-4 aspect-video cursor-pointer hover:ring-2 hover:ring-green-400 transition-all"
-                                    onClick={() => emiratesIdImage && setFullscreenImage({ url: emiratesIdImage, label: 'Emirates ID' })}>
-                                    {emiratesIdImage ? (
-                                        <img src={emiratesIdImage} alt="Emirates ID" className="w-full h-full object-cover" />
-                                    ) : (
-                                        <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                            <svg className="w-12 h-12" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.41a2.25 2.25 0 013.182 0l2.909 2.91M3.75 21h16.5a2.25 2.25 0 002.25-2.25V5.25a2.25 2.25 0 00-2.25-2.25H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" />
-                                            </svg>
-                                        </div>
-                                    )}
+                                    onClick={() => setFullscreenImage({ url: '/Emirates_id.jpeg', label: 'Emirates ID' })}>
+                                    <img src="/Emirates_id.jpeg" alt="Emirates ID" className="w-full h-full object-cover" />
                                 </div>
-                                <EditableFieldRow
-                                    label="Emirates ID"
-                                    value={emiratesIdText}
-                                    mediaId={emiratesIdEntry?.id}
-                                />
                             </div>
 
                             {/* Driving License */}
                             <div>
                                 <h3 className="text-sm font-bold text-gray-900 mb-3">Driving License</h3>
                                 <div className="rounded-xl overflow-hidden bg-gray-100 mb-4 aspect-video cursor-pointer hover:ring-2 hover:ring-green-400 transition-all"
-                                    onClick={() => drivingLicenseImage && setFullscreenImage({ url: drivingLicenseImage, label: 'Driving License' })}>
-                                    {drivingLicenseImage ? (
-                                        <img src={drivingLicenseImage} alt="Driving License" className="w-full h-full object-cover" />
-                                    ) : (
-                                        <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                            <svg className="w-12 h-12" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.41a2.25 2.25 0 013.182 0l2.909 2.91M3.75 21h16.5a2.25 2.25 0 002.25-2.25V5.25a2.25 2.25 0 00-2.25-2.25H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" />
-                                            </svg>
-                                        </div>
-                                    )}
+                                    onClick={() => setFullscreenImage({ url: '/License.jpeg', label: 'Driving License' })}>
+                                    <img src="/License.jpeg" alt="Driving License" className="w-full h-full object-cover" />
                                 </div>
-                                <EditableFieldRow
-                                    label="Driving License"
-                                    value={drivingLicenseText}
-                                    mediaId={drivingLicenseEntry?.id}
-                                />
                             </div>
                         </div>
                     )}

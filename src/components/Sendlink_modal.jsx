@@ -33,6 +33,7 @@ const SendLinkModal = ({ onClose }) => {
       phone_number: form.phone,
       email: form.email,
       policy_number: form.policy,
+      isDemoTemplate: true,
     };
 
     if (type === "vehicle") {
