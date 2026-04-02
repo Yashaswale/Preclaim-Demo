@@ -7,10 +7,10 @@ import VehicleSideCapture from "./VehicleSideCapture";
 
 // ─── REQUIRED STEPS (license + chassis) ───────────────────────────────────────────
 const REQUIRED_STEPS = [
-  { id: "emirates_id",   label: "Emirates ID",   instruction: "Position the Emirates ID within the frame", aspect: "landscape" },
-  { id: "driving_license", label: "Driving License", instruction: "Position the Driving License within the frame", aspect: "landscape" },
-  { id: "license_plate", label: "License Plate",  instruction: "Position the plate within the frame",  aspect: "portrait" },
-  { id: "chassis_no",    label: "Chassis Number", instruction: "Position the chassis number within the frame", aspect: "portrait" },
+  { id: "emirates_id",   label: "Emirates ID",   instruction: "Position the Emirates ID within the frame" },
+  { id: "driving_license", label: "Driving License", instruction: "Position the Driving License within the frame" },
+  { id: "license_plate", label: "License Plate",  instruction: "Position the plate within the frame" },
+  { id: "chassis_no",    label: "Chassis Number", instruction: "Position the chassis number within the frame" },
 ];
 
 // ─── GLOBAL STYLES ────────────────────────────────────────────────────────────
@@ -393,14 +393,6 @@ function CameraCapture({ step, stepIndex, totalRequired, isExtra, extraLabel, on
           )}
         </div>
       </div>
-
-      {/* Orientation notification pill */}
-      {!orientationOk && (
-        <div className="absolute top-24 left-1/2 -translate-x-1/2 z-20 px-4 py-2 bg-yellow-500/90 rounded-full flex items-center gap-2 shadow-lg animate-bounce">
-          <RotateCcw className="w-4 h-4 text-white" />
-          <span className="text-white text-xs font-bold whitespace-nowrap">{t("Capture in Landscape")}</span>
-        </div>
-      )}
 
       {/* Frame guide */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">

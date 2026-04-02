@@ -6,12 +6,12 @@ import { uploadWindshieldImages, startWindshieldAssessment, uploadInspectionOcr 
 
 // ─── STEPS ────────────────────────────────────────────────────────────────────
 const STEPS = [
-  { id: "emirates_id", label: "Emirates ID", instruction: "Position the Emirates ID within the frame", aspect: "landscape" },
-  { id: "driving_license", label: "Driving License", instruction: "Position the Driving License within the frame", aspect: "landscape" },
-  { id: "license_plate", label: "License Plate", instruction: "Position the plate clearly within the frame", aspect: "portrait" },
-  { id: "chassis_no", label: "Chassis Number", instruction: "Position the chassis number within the frame", aspect: "portrait" },
-  { id: "windshield_plate", label: "Windshield with Plate", instruction: "Hold landscape — capture full windshield with plate visible", aspect: "landscape" },
-  { id: "windshield_damage", label: "Windshield Damage Closeup", instruction: "Move closer — fill the frame with the damaged area", aspect: "portrait" },
+  { id: "emirates_id", label: "Emirates ID", instruction: "Position the Emirates ID within the frame" },
+  { id: "driving_license", label: "Driving License", instruction: "Position the Driving License within the frame" },
+  { id: "license_plate", label: "License Plate", instruction: "Position the plate clearly within the frame" },
+  { id: "chassis_no", label: "Chassis Number", instruction: "Position the chassis number within the frame" },
+  { id: "windshield_plate", label: "Windshield with Plate", instruction: "Capture full windshield with plate visible" },
+  { id: "windshield_damage", label: "Windshield Damage Closeup", instruction: "Move closer — fill the frame with the damaged area" },
 ];
 
 // ─── GLOBAL STYLES ────────────────────────────────────────────────────────────
@@ -395,14 +395,6 @@ function CameraCapture({ step, stepIndex, onCapture, onBack }) {
           ))}
         </div>
       </div>
-
-      {/* Orientation notification pill */}
-      {!orientationOk && (
-        <div className="absolute top-24 left-1/2 -translate-x-1/2 z-20 px-4 py-2 bg-yellow-500/90 rounded-full flex items-center gap-2 shadow-lg animate-bounce">
-          <RotateCcw className="w-4 h-4 text-white" />
-          <span className="text-white text-xs font-bold whitespace-nowrap">{t("Capture in Landscape")}</span>
-        </div>
-      )}
 
       {/* Frame guide */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">

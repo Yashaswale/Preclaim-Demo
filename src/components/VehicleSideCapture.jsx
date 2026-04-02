@@ -18,7 +18,7 @@ export default function VehicleSideCapture({ userId, uniqueId, onAllCaptured, on
     const streamRef = useRef(null);
     const [streamReady, setStreamReady] = useState(false);
     const [capturedFlash, setCapturedFlash] = useState(false);
-    const [showLandscapeModal, setShowLandscapeModal] = useState(true);
+
 
     const {
         videoRef,
@@ -85,14 +85,14 @@ export default function VehicleSideCapture({ userId, uniqueId, onAllCaptured, on
         };
     }, [videoRef]);
 
-    // Connect to WebSocket once camera stream is ready and the modal is dismissed
+    // Connect to WebSocket once camera stream is ready
     const hasConnectedRef = useRef(false);
     useEffect(() => {
-        if (streamReady && !showLandscapeModal && !hasConnectedRef.current) {
+        if (streamReady && !hasConnectedRef.current) {
             hasConnectedRef.current = true;
             connect();
         }
-    }, [streamReady, showLandscapeModal, connect]);
+    }, [streamReady, connect]);
 
     // Draw bounding box on overlay canvas
     const overlayCanvasRef = useRef(null);
@@ -411,26 +411,7 @@ export default function VehicleSideCapture({ userId, uniqueId, onAllCaptured, on
                 ) : null}
             </div>
 
-            {/* Landscape Instruction Modal */}
-            {showLandscapeModal && (
-                <div className="absolute inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm">
-                    <div className="bg-gray-900 border border-white/20 p-6 rounded-2xl w-full max-w-sm text-center fade-up shadow-2xl">
-                        <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-4">
-                            <RotateCcw className="w-8 h-8 text-white" />
-                        </div>
-                        <h3 className="text-xl font-syne font-bold text-white mb-2">{t("Capture in Landscape")}</h3>
-                        <p className="text-white/70 text-sm mb-6 leading-relaxed">
-                            {t("For the most accurate recognition, please hold your phone horizontally (Landscape mode) when capturing the four sides of the vehicle.")}
-                        </p>
-                        <button
-                            onClick={() => setShowLandscapeModal(false)}
-                            className="w-full py-3 bg-white text-black font-bold rounded-xl active:scale-95 transition-transform"
-                        >
-                            {t("I understand")}
-                        </button>
-                    </div>
-                </div>
-            )}
+
         </div>
     );
 }

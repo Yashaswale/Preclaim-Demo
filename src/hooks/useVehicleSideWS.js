@@ -226,12 +226,13 @@ export default function useVehicleSideWS({ userId, uniqueId, onAllCaptured }) {
         if (wsRef.current) return;
 
         setStatus("connecting");
-        const url = `wss://api.dezzex.ae/ws/car-side/${userId}/${uniqueId}/`;
-        console.log("[WS] Connecting to", url);
+        // Ensure no trailing slash for max compatibility
+        const url = `wss://api.dezzex.ae/ws/car-side/${userId}/${uniqueId}`; 
+        console.log("[WS] Connecting to:", url);
         const ws = new WebSocket(url);
 
         ws.onopen = () => {
-            console.log("[WS] Connected ✓");
+            console.log("[WS] Connected successfully ✓");
             setStatus("connected");
         };
 
